@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>수학 오답노트</title>
+<meta name="description" content="틀린 수학 문제를 찍어 모으고, 연필 계산과 빨간 채점 자국을 지운 A4 학습지와 내 풀이 원본까지 담은 뒷장 정답지로 인쇄하는 내 폰 전용 오답노트">
+<meta name="theme-color" content="#f4f5f7">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="오답노트">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><rect x="3.2" y="2.5" width="14" height="19" rx="2.4" fill="#fff" stroke="currentColor" stroke-width="1.5"/><path d="M6.4 7h7.4M6.4 10.4h7.4M6.4 13.8h4.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M15.1 20.2 20 14.9l1.7 1.6-4.9 5.3H15v-1.6Z" fill="#ffd166" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+      </span>
+      <div class="brand-txt">
+        <h1>수학 오답노트</h1>
+        <p>내 폰에만 저장 · 서버 없음</p>
+      </div>
+    </div>
+    <button class="icon-btn" id="btnMore" aria-label="더보기·백업">
+      <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>
+    </button>
+  </header>
+
+  <main class="main">
+    <div class="searchbar">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.4" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <input id="searchInput" type="search" placeholder="단원·정답·풀이로 찾기" autocomplete="off">
+    </div>
+
+    <div class="filter-row">
+      <select id="unitFilter" aria-label="단원 필터">
+        <option value="">전체 단원</option>
+      </select>
+      <label class="chk pill">
+        <input type="checkbox" id="reviewFilter">
+        <span>복습 안 한 문제만</span>
+      </label>
+    </div>
+
+    <div class="listbar" id="listBar">
+      <label class="chk">
+        <input type="checkbox" id="selectAll">
+        <span>전체 선택</span>
+      </label>
+      <span class="selcount" id="selCount">0개 선택</span>
+      <button class="btn primary sm" id="btnPrintOpen" disabled>학습지 만들기</button>
+    </div>
+
+    <ul class="cards" id="cards"></ul>
+
+    <section class="empty" id="emptyState" hidden>
+      <div class="empty-art" aria-hidden="true">
+        <svg viewBox="0 0 120 120" fill="none">
+          <rect x="24" y="14" width="62" height="82" rx="6" fill="#fff" stroke="#c9cfdb" stroke-width="2.4"/>
+          <path d="M36 32h38M36 44h38M36 56h24" stroke="#c9cfdb" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M36 70h18" stroke="#e3b7a0" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="83" cy="82" r="21" fill="#eef1fd" stroke="#3b5bdb" stroke-width="2.4"/>
+          <path d="M83 72v20M73 82h20" stroke="#3b5bdb" stroke-width="3" stroke-linecap="round"/>
+          <path d="M30 96c14 4 34 4 48 0" stroke="#d5dae4" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h2>아직 모은 문제가 없어요</h2>
+      <p>틀린 문제를 찍어 올리면<br>연필 계산·빨간 채점은 지우고 <b>문제만</b> 남겨<br>A4 학습지와 뒷장 정답지로 인쇄해 드려요.</p>
+      <div class="empty-actions">
+        <button class="btn primary" id="btnAddEmpty">문제 추가하기</button>
+        <button class="btn ghost" id="btnSample">샘플 문제로 먼저 해보기</button>
+      </div>
+      <p class="tiny">샘플은 연습용이라 언제든 지울 수 있어요.</p>
+    </section>
+  </main>
+
+  <button class="fab" id="btnAdd" aria-label="문제 추가">
+    <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+    <span>문제 추가</span>
+  </button>
+</div>
+
+<!-- 숨은 입력들 -->
+<input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+<input type="file" id="photoInput" accept="image/*" multiple hidden>
+<input type="file" id="solutionInput" accept="image/*" hidden>
+<input type="file" id="importInput" accept="application/json,.json" hidden>
+
+<!-- 문제 추가 방식 -->
+<div class="modal bottom" id="addSheet" hidden>
+  <div class="modal-panel">
+    <div class="sheet-title">문제 사진 가져오기</div>
+    <button class="sheet-item" id="optCamera">
+      <span class="si-ico">📷</span>
+      <span><b>카메라로 찍기</b><em>지금 바로 한 장</em></span>
+    </button>
+    <button class="sheet-item" id="optAlbum">
+      <span class="si-ico">🖼️</span>
+      <span><b>앨범에서 고르기</b><em>여러 장을 한 번에</em></span>
+    </button>
+    <button class="sheet-item cancel" data-close>취소</button>
+  </div>
+</div>
+
+<!-- 편집 모달 -->
+<div class="modal full" id="editorModal" hidden>
+  <div class="modal-panel">
+    <div class="modal-head">
+      <button class="text-btn" id="edCancel">닫기</button>
+      <h2 id="edTitle">문제 정리</h2>
+      <span class="queue-badge" id="edQueue" hidden></span>
+    </div>
+    <div class="modal-body">
+      <div class="stage" id="stage">
+        <div class="stage-inner" id="stageInner">
+          <canvas id="cropCanvas"></canvas>
+          <div class="crop-box" id="cropBox">
+            <span class="h tl" data-h="tl"></span><span class="h tr" data-h="tr"></span>
+            <span class="h bl" data-h="bl"></span><span class="h br" data-h="br"></span>
+          </div>
+          <canvas id="editCanvas" hidden></canvas>
+        </div>
+        <div class="stage-hint" id="stageHint">모서리를 끌어 문제 부분만 남기세요</div>
+      </div>
+
+      <div class="tabs" id="edTabs">
+        <button data-tab="crop" class="on">① 자르기</button>
+        <button data-tab="filter">② 필기 지우기</button>
+      </div>
+
+      <div class="panel" id="panelCrop">
+        <div class="row">
+          <button class="btn ghost sm" id="cropAll">페이지 전체 쓰기</button>
+          <button class="btn ghost sm" id="cropSkip">자르지 않고 그대로</button>
+        </div>
+        <p class="hint">사진에서 <b>문제 부분만</b> 남기면 인쇄했을 때 글씨가 큼직하게 들어가요.</p>
+      </div>
+
+      <div class="panel" id="panelFilter" hidden>
+        <label class="switch">
+          <input type="checkbox" id="optRed" checked>
+          <span class="sw"></span>
+          <span class="sw-label">빨간 채점(동그라미·빗금) 지우기</span>
+        </label>
+        <div class="slider-row">
+          <label for="optPencil">연필 필기 지우기</label>
+          <input type="range" id="optPencil" min="0" max="100" step="5" value="60">
+          <output id="optPencilOut">60</output>
+        </div>
+        <div class="row wrap">
+          <button class="btn ghost sm" id="btnCompare">원본 보기</button>
+          <button class="btn ghost sm" id="btnErase">지우개</button>
+          <button class="btn ghost sm" id="btnEraseUndo" disabled>되돌리기</button>
+        </div>
+        <div class="slider-row" id="eraseRow" hidden>
+          <label for="eraseSize">지우개 굵기</label>
+          <input type="range" id="eraseSize" min="6" max="70" step="2" value="24">
+          <output id="eraseSizeOut">24</output>
+        </div>
+        <p class="hint">자동으로 안 지워지는 <b>진한 연필</b>은 [지우개]를 켜고 문질러 지우세요.</p>
+      </div>
+
+      <div class="meta">
+        <label class="field">
+          <span>단원 / 태그</span>
+          <input id="fUnit" placeholder="예: 공통수학1 · 이차방정식" autocomplete="off">
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>난이도</span>
+            <select id="fDiff">
+              <option value="쉬움">쉬움</option>
+              <option value="보통" selected>보통</option>
+              <option value="어려움">어려움</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>오답 날짜</span>
+            <input id="fDate" type="date">
+          </label>
+        </div>
+        <label class="field">
+          <span>정답 <em>뒷장에 인쇄돼요</em></span>
+          <input id="fAnswer" placeholder="예: x = 2 또는 x = 3" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>풀이 메모 <em>뒷장에 인쇄돼요</em></span>
+          <textarea id="fSolution" rows="3" placeholder="예: (x-2)(x-3)=0 이므로 x=2 또는 x=3"></textarea>
+        </label>
+        <div class="field">
+          <span>해설지 사진 <em>선택</em></span>
+          <div class="sol-row">
+            <button class="btn ghost sm" id="btnSolPick">사진 첨부</button>
+            <img id="solPreview" alt="해설지 미리보기" hidden>
+            <button class="text-btn" id="btnSolClear" hidden>빼기</button>
+          </div>
+        </div>
+        <label class="chk"><input type="checkbox" id="fReview"><span>이미 복습한 문제로 표시</span></label>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="foot-note" id="edStatus"></span>
+      <button class="btn primary" id="btnSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 문제 상세 -->
+<div class="modal full" id="detailModal" hidden>
+  <div class="modal-panel">
+    <div class="modal-head">
+      <button class="text-btn" data-close>닫기</button>
+      <h2>문제 보기</h2>
+      <button class="text-btn danger" id="btnDelete">삭제</button>
+    </div>
+    <div class="modal-body" id="detailBody"></div>
+    <div class="modal-foot">
+      <button class="btn ghost" id="btnToggleReview">복습 완료로 표시</button>
+      <button class="btn primary" id="btnEdit">수정하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 학습지 만들기 -->
+<div class="modal full print-modal" id="printModal" hidden>
+  <div class="modal-panel">
+    <div class="modal-head">
+      <button class="text-btn" data-close>닫기</button>
+      <h2>학습지 만들기</h2>
+      <span class="queue-badge" id="printCount"></span>
+    </div>
+    <div class="print-layout">
+      <aside class="print-opts">
+        <label class="field">
+          <span>학습지 제목</span>
+          <input id="optTitle" value="수학 오답노트 복습지" autocomplete="off">
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>1장에 넣을 문제</span>
+            <select id="optPerPage">
+              <option value="4" selected>4문제 (2×2)</option>
+              <option value="2">2문제 (위아래)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>날짜</span>
+            <input id="optDate" type="date">
+          </label>
+        </div>
+        <div class="field">
+          <span>풀이 공백</span>
+          <div class="seg" id="optSpace">
+            <button data-space="blank" class="on">빈칸</button>
+            <button data-space="grid">모눈</button>
+          </div>
+        </div>
+        <label class="chk"><input type="checkbox" id="optShowDate" checked><span>날짜 표시</span></label>
+        <label class="chk"><input type="checkbox" id="optAnswers" checked><span>뒷장에 정답·풀이 넣기</span></label>
+        <label class="chk sub"><input type="checkbox" id="optOriginal" checked><span>정답지에 원본(내 풀이) 함께 넣기</span></label>
+        <p class="hint">인쇄 창에서 프린터 대신 <b>‘PDF로 저장’</b>을 고르면 파일로도 보관할 수 있어요.</p>
+      </aside>
+      <div class="preview-wrap">
+        <div class="preview-head">
+          <span id="previewInfo">미리보기</span>
+          <span class="muted">A4 · 실제 인쇄 크기 기준</span>
+        </div>
+        <div class="preview-scroll" id="printPreview"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="foot-note" id="printStatus"></span>
+      <button class="btn primary" id="btnPrint">인쇄 / PDF로 저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 더보기 -->
+<div class="modal bottom" id="moreSheet" hidden>
+  <div class="modal-panel">
+    <div class="sheet-title">보관함 관리</div>
+    <button class="sheet-item" id="optBackup">
+      <span class="si-ico">💾</span>
+      <span><b>백업 파일로 저장</b><em>사진·정답까지 JSON 한 파일</em></span>
+    </button>
+    <button class="sheet-item" id="optRestore">
+      <span class="si-ico">📥</span>
+      <span><b>백업 불러오기</b><em>다른 폰으로 옮길 때</em></span>
+    </button>
+    <button class="sheet-item" id="optSample2">
+      <span class="si-ico">🧪</span>
+      <span><b>샘플 문제 불러오기</b><em>연습용 4문제</em></span>
+    </button>
+    <div class="sheet-note" id="storageNote"></div>
+    <button class="sheet-item cancel" data-close>닫기</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<!-- 인쇄 전용 영역 -->
+<div id="printRoot" aria-hidden="true"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
